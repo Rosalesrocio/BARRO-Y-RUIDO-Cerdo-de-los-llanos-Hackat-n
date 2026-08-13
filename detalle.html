@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ByR (Barro y Ruido) - Detalle Lote {{ lote.id_lote }}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-dark: #090d16;
+            --card-glass: rgba(22, 30, 46, 0.65);
+            --card-glass-hover: rgba(30, 42, 66, 0.85);
+            --border-glass: rgba(255, 255, 255, 0.08);
+            --border-glass-light: rgba(255, 255, 255, 0.15);
+            --accent-green: #22c55e;
+            --accent-green-glow: rgba(34, 197, 94, 0.35);
+            --accent-red: #ef4444;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 20px;
+            background-image: 
+                radial-gradient(circle at 15% 15%, rgba(30, 58, 138, 0.25) 0%, transparent 40%),
+                radial-gradient(circle at 85% 20%, rgba(16, 185, 129, 0.18) 0%, transparent 40%),
+                radial-gradient(circle at 50% 80%, rgba(124, 58, 237, 0.15) 0%, transparent 45%);
+            background-attachment: fixed;
+        }
+
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: var(--card-glass);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-glass);
+            border-radius: 20px;
+            padding: 14px 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .brand-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-badge {
+            background: linear-gradient(135deg, #16a34a, #059669);
+            color: #ffffff;
+            font-size: 18px;
+            font-weight: 800;
+            padding: 6px 12px;
+            border-radius: 10px;
+            letter-spacing: 1px;
+            box-shadow: 0 4px 12px var(--accent-green-glow);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .brand-titles h1 {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 800;
+            color: #ffffff;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-back {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: #4ade80;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 13.5px;
+            padding: 8px 16px;
+            background: rgba(34, 197, 94, 0.15);
+            border: 1px solid rgba(34, 197, 94, 0.3);
+            border-radius: 20px;
+            transition: all 0.2s;
+        }
+
+        .btn-back:hover {
+            background: rgba(34, 197, 94, 0.3);
+            color: #ffffff;
+        }
+
+        .btn-check-header {
+            background: rgba(37, 99, 235, 0.2);
+            color: #60a5fa;
+            border: 1px solid rgba(59, 130, 246, 0.4);
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 13px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-check-header:hover {
+            background: rgba(37, 99, 235, 0.4);
+            color: #ffffff;
+        }
+
+        /* BANNER DE ACCIÓN RÁPIDA / BOTÓN DE PÁNICO Y ALARMA (SIN FRICCIÓN) */
+        .quick-emergency-bar {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.15), rgba(15, 23, 42, 0.85));
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            border-radius: 20px;
+            padding: 16px 20px;
+            box-shadow: 0 8px 25px rgba(239, 68, 68, 0.2);
+            backdrop-filter: blur(16px);
+        }
+
+        .quick-emergency-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .quick-emergency-title {
+            font-size: 15px;
+            font-weight: 800;
+            color: #fca5a5;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .quick-emergency-form {
+            display: grid;
+            grid-template-columns: 220px 1fr 180px;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .select-alert-quick {
+            padding: 10px 12px;
+            background: #0f172a;
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            border-radius: 12px;
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .input-emergency-quick {
+            padding: 10px 14px;
+            background: #0f172a;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 12px;
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 13px;
+        }
+
+        .btn-fire-alarm {
+            background: linear-gradient(135deg, #dc2626, #991b1b);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 10px 16px;
+            border-radius: 12px;
+            font-weight: 800;
+            font-size: 13px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            box-shadow: 0 4px 15px rgba(220, 38, 38, 0.4);
+            transition: all 0.2s ease;
+        }
+
+        .btn-fire-alarm:hover {
+            transform: scale(1.02);
+            box-shadow: 0 6px 20px rgba(220, 38, 38, 0.6);
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        .card-glass {
+            background: var(--card-glass);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-glass);
+            border-radius: 24px;
+            padding: 24px;
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.35);
+        }
+
+        h2 {
+            margin-top: 0;
+            color: #ffffff;
+            font-size: 18px;
+            font-weight: 800;
+        }
+
+        label {
+            display: block;
+            font-weight: 700;
+            font-size: 11.5px;
+            margin-top: 14px;
+            margin-bottom: 6px;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        textarea,
+        select,
+        input[type="text"],
+        input[type="number"],
+        input[type="date"] {
+            width: 100%;
+            padding: 10px 14px;
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid var(--border-glass-light);
+            border-radius: 12px;
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 13.5px;
+            box-sizing: border-box;
+            transition: border-color 0.2s;
+        }
+
+        textarea:focus, select:focus, input[type="text"]:focus, input[type="number"]:focus, input[type="date"]:focus {
+            outline: none;
+            border-color: var(--accent-green);
+        }
+
+        textarea { height: 60px; resize: vertical; }
+
+        .btn-save {
+            background: linear-gradient(135deg, #16a34a, #15803d);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 14px;
+            border-radius: 14px;
+            font-weight: 800;
+            cursor: pointer;
+            margin-top: 18px;
+            width: 100%;
+            font-size: 14.5px;
+            box-shadow: 0 4px 15px var(--accent-green-glow);
+            transition: all 0.2s;
+        }
+
+        .btn-save:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(34, 197, 94, 0.5);
+        }
+
+        .log-box {
+            background: rgba(15, 23, 42, 0.6);
+            border-left: 4px solid var(--accent-green);
+            padding: 12px 16px;
+            font-size: 13px;
+            margin-top: 6px;
+            border-radius: 0 12px 12px 0;
+            color: var(--text-primary);
+        }
+
+        .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+        .chart-micro-box {
+            position: relative;
+            width: 100%;
+            height: 330px;
+            margin-top: 10px;
+        }
+
+        .predictive-metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        .metric-card {
+            background: rgba(15, 23, 42, 0.6);
+            padding: 12px;
+            border-radius: 14px;
+            border: 1px solid var(--border-glass);
+        }
+
+        .metric-val { font-size: 19px; font-weight: 800; color: #ffffff; margin-top: 2px; }
+        .metric-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; }
+
+        .opt-box {
+            background: rgba(37, 99, 235, 0.15);
+            border: 1px solid rgba(59, 130, 246, 0.4);
+            border-radius: 14px;
+            padding: 14px;
+            margin-top: 14px;
+            color: #93c5fd;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+
+        .loss-box {
+            background: rgba(239, 68, 68, 0.15);
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            border-radius: 14px;
+            padding: 14px;
+            margin-top: 10px;
+            color: #fca5a5;
+            font-size: 13px;
+            line-height: 1.4;
+        }
+
+        /* HEATMAP GITHUB DETALLE */
+        .github-heatmap-container {
+            background: rgba(13, 17, 23, 0.85);
+            border: 1px solid rgba(48, 54, 61, 0.8);
+            border-radius: 16px;
+            padding: 16px;
+            margin-top: 16px;
+        }
+
+        .heatmap-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+        .heatmap-title { margin: 0; font-size: 13.5px; font-weight: 700; color: #f0f6fc; }
+        .heatmap-wrapper { overflow-x: auto; padding-bottom: 4px; }
+        .heatmap-container { display: inline-flex; flex-direction: column; gap: 3px; user-select: none; }
+        .heatmap-months { display: flex; margin-left: 32px; font-size: 10px; color: #8b949e; margin-bottom: 2px; }
+        .heatmap-month-label { width: 52px; text-align: left; }
+        .heatmap-grid-body { display: flex; gap: 4px; }
+        .heatmap-days-labels { display: flex; flex-direction: column; justify-content: space-between; font-size: 9px; color: #8b949e; width: 26px; }
+        .heatmap-weeks { display: flex; gap: 2.5px; }
+        .heatmap-week-col { display: flex; flex-direction: column; gap: 2.5px; }
+
+        .heatmap-cell {
+            width: 10px; height: 10px; border-radius: 2px; background-color: #161b22; cursor: pointer; position: relative; transition: transform 0.15s;
+        }
+        .heatmap-cell:hover { transform: scale(1.4); z-index: 10; outline: 1.5px solid #ffffff; }
+        .heatmap-cell.is-today { border: 1.5px solid #22c55e !important; box-shadow: 0 0 8px rgba(34, 197, 94, 0.9); transform: scale(1.2); }
+
+        .level-0 { background-color: #161b22; }
+        .level-1 { background-color: #0e4429; }
+        .level-2 { background-color: #006d32; }
+        .level-3 { background-color: #26a641; }
+        .level-4 { background-color: #39d353; }
+
+        .tooltip-box {
+            position: absolute; bottom: 125%; left: 50%; transform: translateX(-50%);
+            background: #1f2937; color: #ffffff; padding: 5px 8px; border-radius: 6px; font-size: 10.5px;
+            white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,0.5); pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.2s; border: 1px solid #374151; z-index: 100;
+        }
+        .heatmap-cell:hover .tooltip-box { opacity: 1; visibility: visible; }
+
+        /* MODAL */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(9, 13, 22, 0.85); backdrop-filter: blur(8px);
+            display: flex; justify-content: center; align-items: center; z-index: 1000; opacity: 0; visibility: hidden; transition: all 0.25s ease;
+        }
+        .modal-overlay.active { opacity: 1; visibility: visible; }
+        .modal-card {
+            background: #161e2e; border: 1px solid var(--border-glass-light); border-radius: 24px;
+            width: 100%; max-width: 540px; padding: 28px; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+        }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 1px solid var(--border-glass); }
+        .modal-header h3 { font-size: 17px; color: #ffffff; }
+        .btn-close-modal { background: none; border: none; color: var(--text-secondary); font-size: 22px; cursor: pointer; }
+        .checkbox-group { display: flex; flex-direction: column; gap: 8px; background: rgba(15, 23, 42, 0.6); padding: 14px; border-radius: 12px; border: 1px solid var(--border-glass); margin-bottom: 14px; }
+        .checkbox-item { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #ffffff; cursor: pointer; }
+        .checkbox-item input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent-green); }
+        .btn-submit-modal { background: linear-gradient(135deg, #2563eb, #1d4ed8); color: white; border: none; padding: 14px; border-radius: 12px; font-weight: 800; font-size: 14px; cursor: pointer; width: 100%; margin-top: 10px; }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <div class="brand-container">
+                <div class="brand-badge">ByR</div>
+                <div class="brand-titles">
+                    <h1>Barro y Ruido</h1>
+                </div>
+            </div>
+            <div class="header-actions">
+                <button class="btn-check-header" onclick="abrirChecklistModal('{{ heatmap.hoy_str }}')">
+                    📋 Checklist {{ lote.id_lote }}
+                </button>
+                <a href="/" class="btn-back">← Volver al Dashboard Macro</a>
+            </div>
+        </header>
+
+        <!-- SECCIÓN DE PUBLICACIÓN RÁPIDA DE ESTADO / MODO ALARMA SIN FRICCIÓN -->
+        <div class="quick-emergency-bar">
+            <div class="quick-emergency-header">
+                <span class="quick-emergency-title">
+                    ⚡ Publicación Rápida de Estado y Emergencias (Sin Ficha Técnica)
+                </span>
+                <span style="font-size: 12px; color: var(--text-secondary);">Acción de 1 solo clic para el operario de campo</span>
+            </div>
+
+            <form action="/alerta_rapida" method="POST" class="quick-emergency-form">
+                <input type="hidden" name="id_lote" value="{{ lote.id_lote }}">
+                
+                <select name="alerta_riesgo" class="select-alert-quick">
+                    <option value="2" {% if lote.alerta_riesgo==2 %}selected{% endif %}>🔴 Incidencia Crítica (Rojo)</option>
+                    <option value="1" {% if lote.alerta_riesgo==1 %}selected{% endif %}>🟡 Observación (Amarillo)</option>
+                    <option value="0" {% if lote.alerta_riesgo==0 %}selected{% endif %}>🟢 Normalizado (Verde)</option>
+                </select>
+
+                <input type="text" name="reporte_emergencia" class="input-emergency-quick" placeholder="Describa brevemente el motivo (Ej: Corte de agua, fallo de ventilador o sospecha de fiebre)" required>
+
+                <button type="submit" class="btn-fire-alarm">
+                    🚨 EMITIR ALARMA
+                </button>
+            </form>
+        </div>
+
+        <div class="grid-2">
+            <!-- COLUMNA IZQUIERDA: GRÁFICO PREDICTIVO MICRO INTERACTIVO, METRICAS Y HEATMAP -->
+            <div>
+                <div class="card-glass">
+                    <h2>📈 Curva Micro e Inspección de Riesgo: {{ lote.nombre_lote }}</h2>
+                    <p style="font-size: 12.5px; color: var(--text-secondary); margin-top: -4px;">
+                        ID: <strong style="color: #60a5fa;">{{ lote.id_lote }}</strong> | Cabezas: <strong>{{ lote.cantidad_animales }}</strong> | Día Actual: <strong>{{ lote.dia_actual }} / 100</strong>
+                    </p>
+
+                    <!-- CANVAS DE GRÁFICO INTERACTIVO MICRO -->
+                    <div class="chart-micro-box">
+                        <canvas id="chartMicroCanvas"></canvas>
+                    </div>
+
+                    <!-- KPIs PREDICTIVOS DE OPTIMIZACIÓN Y PÉRDIDA -->
+                    <div class="predictive-metrics-grid">
+                        <div class="metric-card">
+                            <div class="metric-lbl">Proyección Futura</div>
+                            <div class="metric-val" style="color: #f97316;">{{ metrics.peso_100_actual }} kg</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-lbl">Proyección Optimizada</div>
+                            <div class="metric-val" style="color: #3b82f6;">{{ metrics.peso_100_optimo }} kg</div>
+                        </div>
+                        <div class="metric-card">
+                            <div class="metric-lbl">Escenario de Pérdida</div>
+                            <div class="metric-val" style="color: #ef4444;">{{ metrics.peso_100_riesgo }} kg</div>
+                        </div>
+                    </div>
+
+                    <!-- CAJAS DE RECOMENDACIÓN Y PREVENCIÓN DE PÉRDIDAS -->
+                    <div class="opt-box">
+                        💡 <strong>Optimización Nutricional Sugerida (ByR):</strong><br>
+                        {% if lote.alerta_riesgo == 2 %}
+                        Se detecta alerta crítica. Incrementar ración de proteína en +10% y aplicar tratamiento térmico para recuperar GDP esperada.
+                        {% elif lote.alerta_riesgo == 1 %}
+                        Variaciones leves detectadas. Estabilizar ventilación nocturna y ajustar la ración matutina a 2.6 kg/cerdo para alcanzar la curva azul.
+                        {% else %}
+                        El lote presenta excelente ganancia diaria. Mantener ración actual e iniciar transición a alimento de acabado en el Día 70.
+                        {% endif %}
+                    </div>
+
+                    <div class="loss-box">
+                        ⚠️ <strong>Alerta de Prevención de Pérdidas (-{{ metrics.perdida_estimada_kg }} kg/cerdo):</strong><br>
+                        En un escenario de fallo de alimentación o choque térmico no corregido, el lote caería a <strong>{{ metrics.peso_100_riesgo }} kg</strong> en el Día 100.
+                        Se aconseja asegurar stock de alimento y revisar bebederos diariamente con la herramienta Checklist.
+                    </div>
+                </div>
+
+                <!-- HEATMAP GITHUB DEL LOTE CORRELATIVO -->
+                <div class="github-heatmap-container" style="margin-top:20px;">
+                    <div class="heatmap-header">
+                        <h4 class="heatmap-title">📅 Historial de Chequeos Diario ({{ lote.id_lote }})</h4>
+                        <span style="font-size: 11px; color: #4ade80;">🟢 Hoy: <strong>{{ heatmap.hoy_str }}</strong></span>
+                    </div>
+
+                    <div class="heatmap-wrapper">
+                        <div class="heatmap-container">
+                            <div class="heatmap-months">
+                                {% for mes in heatmap.meses %}
+                                <div class="heatmap-month-label">{{ mes }}</div>
+                                {% endfor %}
+                            </div>
+
+                            <div class="heatmap-grid-body">
+                                <div class="heatmap-days-labels">
+                                    <span>Mon</span><span>Wed</span><span>Fri</span>
+                                </div>
+
+                                <div class="heatmap-weeks">
+                                    {% for semana in heatmap.grid %}
+                                    <div class="heatmap-week-col">
+                                        {% for celda in semana %}
+                                        <div class="heatmap-cell level-{{ celda.level }} {% if celda.is_today %}is-today{% endif %}" onclick="abrirChecklistModal('{{ celda.fecha }}')">
+                                            <div class="tooltip-box">{{ celda.tooltip }}</div>
+                                        </div>
+                                        {% endfor %}
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- COLUMNA DERECHA: FORMULARIO DE REGISTRO Y EDICIÓN COMPLETA DE LOTE (MANTENIDO INTACTO) -->
+            <div class="card-glass">
+                <h2>⏱️ Ficha Técnica y Edición Completa de Lote (ByR)</h2>
+                <p style="font-size:12px; color:var(--text-secondary); margin-top:-4px; margin-bottom:14px;">Para modificaciones de pesaje promedio, recuento de animales o actualización de pros/contras.</p>
+
+                <form method="POST">
+                    <label>Último Registro Horario Registrado:</label>
+                    <div class="log-box">{{ lote.ultimo_horario_check }}</div>
+
+                    <div class="form-row-2">
+                        <div>
+                            <label>Día Actual del Ciclo</label>
+                            <input type="number" name="dia_actual" value="{{ lote.dia_actual }}" min="0" max="100" required>
+                        </div>
+                        <div>
+                            <label>Peso Promedio Real (kg)</label>
+                            <input type="number" step="0.1" name="peso_promedio" value="{{ lote.peso_promedio }}" required>
+                        </div>
+                    </div>
+
+                    <div class="form-row-2">
+                        <div>
+                            <label>Cantidad de Animales</label>
+                            <input type="number" name="cantidad_animales" value="{{ lote.cantidad_animales }}" required>
+                        </div>
+                        <div>
+                            <label>Peso Esperado (kg)</label>
+                            <input type="number" step="0.1" name="peso_esperado" value="{{ lote.peso_esperado }}" required>
+                        </div>
+                    </div>
+
+                    <label>Agregar Nuevo Evento u Horario:</label>
+                    <input type="text" name="registro_horario" placeholder="Ej: 14:30 - Ajuste de ración de alimento OK">
+
+                    <label>Estado Sanitario General:</label>
+                    <input type="text" name="estado_sanitario" value="{{ lote.estado_sanitario }}">
+
+                    <label>Nivel de Alerta (Semáforo):</label>
+                    <select name="alerta_riesgo">
+                        <option value="0" {% if lote.alerta_riesgo==0 %}selected{% endif %}>🟢 Verde (Normal / Estable)</option>
+                        <option value="1" {% if lote.alerta_riesgo==1 %}selected{% endif %}>🟡 Amarillo (Observación Preventiva)</option>
+                        <option value="2" {% if lote.alerta_riesgo==2 %}selected{% endif %}>🔴 Rojo (Incidencia Crítica)</option>
+                    </select>
+
+                    <label style="color: #fca5a5;">🔴 Incidencias / Problemas del Lote:</label>
+                    <textarea name="problemas">{{ lote.problemas }}</textarea>
+
+                    <label style="color: #86efac;">🟢 Oportunidades / Pros de Alimentación:</label>
+                    <textarea name="pros">{{ lote.pros }}</textarea>
+
+                    <button type="submit" class="btn-save">💾 Guardar Cambios en Ficha Técnica</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL REGISTRO DE CHECKLIST DIARIO LOTE -->
+    <div class="modal-overlay" id="modalChecklist">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>📋 Registrar Checklist: {{ lote.id_lote }}</h3>
+                <button class="btn-close-modal" onclick="toggleModal('modalChecklist', false)">✖</button>
+            </div>
+            <form action="/registrar_checklist" method="POST">
+                <input type="hidden" name="id_lote" value="{{ lote.id_lote }}">
+                
+                <div class="form-group">
+                    <label>Fecha de Verificación</label>
+                    <input type="date" id="checklistFechaInput" name="fecha" value="{{ heatmap.hoy_str }}" required>
+                </div>
+
+                <label style="margin-bottom: 8px;">Controles Operativos para {{ lote.nombre_lote }}</label>
+                <div class="checkbox-group">
+                    <label class="checkbox-item">
+                        <input type="checkbox" name="agua" checked>
+                        <span>💧 Agua y Bebederos de {{ lote.id_lote }} OK</span>
+                    </label>
+                    <label class="checkbox-item">
+                        <input type="checkbox" name="alimento" checked>
+                        <span>🌽 Tolvas y Ración Entregada Verificadas</span>
+                    </label>
+                    <label class="checkbox-item">
+                        <input type="checkbox" name="ventilacion" checked>
+                        <span>🌡️ Ventilación y Temperatura de Galpón OK</span>
+                    </label>
+                    <label class="checkbox-item">
+                        <input type="checkbox" name="sanidad" checked>
+                        <span>🩺 Inspección de Salud y Actividad OK</span>
+                    </label>
+                </div>
+
+                <div class="form-group">
+                    <label>Ración Entregada (kg/cerdo)</label>
+                    <input type="number" step="0.1" name="alimento_kg" value="2.8" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Observación al Momento</label>
+                    <textarea name="observacion" placeholder="Ej: Verificación completada sin anomalías.">Chequeo operativo registrado correctamente.</textarea>
+                </div>
+
+                <button type="submit" class="btn-submit-modal">💾 Actualizar Checklist de {{ lote.id_lote }}</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function toggleModal(modalId, show) {
+            const modal = document.getElementById(modalId);
+            if (show) modal.classList.add('active');
+            else modal.classList.remove('active');
+        }
+
+        function abrirChecklistModal(fechaStr) {
+            if (fechaStr) document.getElementById('checklistFechaInput').value = fechaStr;
+            toggleModal('modalChecklist', true);
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            const chartData = {{ chart_data | tojson }};
+            const ctx = document.getElementById('chartMicroCanvas').getContext('2d');
+
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: chartData.labels,
+                    datasets: [
+                        {
+                            label: 'Real Lote ({{ lote.nombre_lote }})',
+                            data: chartData.real_hist,
+                            borderColor: '#22c55e',
+                            backgroundColor: 'rgba(34, 197, 94, 0.15)',
+                            borderWidth: 3,
+                            pointRadius: 5,
+                            pointHoverRadius: 8,
+                            tension: 0.25,
+                            fill: true,
+                            spanGaps: true
+                        },
+                        {
+                            label: 'Predicción Futura Actual',
+                            data: chartData.proj_actual,
+                            borderColor: '#f97316',
+                            borderDash: [6, 4],
+                            borderWidth: 2.5,
+                            pointStyle: 'rect',
+                            pointRadius: 4,
+                            pointHoverRadius: 7,
+                            tension: 0.2,
+                            spanGaps: true
+                        },
+                        {
+                            label: 'Predicción Optimizada',
+                            data: chartData.proj_optima,
+                            borderColor: '#3b82f6',
+                            borderDash: [3, 3],
+                            borderWidth: 2.5,
+                            pointStyle: 'triangle',
+                            pointRadius: 4,
+                            pointHoverRadius: 7,
+                            tension: 0.2,
+                            spanGaps: true
+                        },
+                        {
+                            label: 'Escenario de Pérdida / Riesgo',
+                            data: chartData.proj_riesgo,
+                            borderColor: '#ef4444',
+                            borderDash: [4, 4],
+                            borderWidth: 2.5,
+                            pointStyle: 'crossRot',
+                            pointRadius: 4,
+                            pointHoverRadius: 7,
+                            tension: 0.2,
+                            spanGaps: true
+                        },
+                        {
+                            label: 'Curva Objetiva Ideal',
+                            data: chartData.teorica,
+                            borderColor: '#94a3b8',
+                            borderDash: [2, 4],
+                            borderWidth: 1.5,
+                            pointRadius: 0,
+                            pointHoverRadius: 4,
+                            tension: 0.3
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    },
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#cbd5e1',
+                                font: { family: 'Plus Jakarta Sans', size: 11, weight: '600' }
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(22, 30, 46, 0.95)',
+                            titleColor: '#ffffff',
+                            bodyColor: '#cbd5e1',
+                            borderColor: 'rgba(255,255,255,0.15)',
+                            borderWidth: 1,
+                            padding: 10,
+                            cornerRadius: 10,
+                            callbacks: {
+                                label: function (context) {
+                                    if (context.raw !== null && context.raw !== undefined) {
+                                        return `${context.dataset.label}: ${context.raw} kg`;
+                                    }
+                                    return null;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: { color: '#94a3b8', font: { family: 'Plus Jakarta Sans', size: 10.5 } },
+                            title: { display: true, text: 'Días del Ciclo (0-100)', color: '#64748b' }
+                        },
+                        y: {
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: { color: '#94a3b8', font: { family: 'Plus Jakarta Sans', size: 10.5 } },
+                            title: { display: true, text: 'Peso Promedio (kg)', color: '#64748b' }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>

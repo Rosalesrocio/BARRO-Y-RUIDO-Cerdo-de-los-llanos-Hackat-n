@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Barro y Ruido (ByR) - Control Macro Inteligente y Proyecciones</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-dark: #090d16;
+            --card-glass: rgba(22, 30, 46, 0.65);
+            --card-glass-hover: rgba(30, 42, 66, 0.85);
+            --border-glass: rgba(255, 255, 255, 0.08);
+            --border-glass-light: rgba(255, 255, 255, 0.15);
+            --accent-green: #22c55e;
+            --accent-green-glow: rgba(34, 197, 94, 0.35);
+            --accent-blue: #3b82f6;
+            --accent-orange: #f97316;
+            --accent-red: #ef4444;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 20px;
+            background-image: 
+                radial-gradient(circle at 15% 15%, rgba(30, 58, 138, 0.25) 0%, transparent 40%),
+                radial-gradient(circle at 85% 20%, rgba(16, 185, 129, 0.18) 0%, transparent 40%),
+                radial-gradient(circle at 50% 80%, rgba(124, 58, 237, 0.15) 0%, transparent 45%);
+            background-attachment: fixed;
+        }
+
+        .app-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* TOP NAVIGATION & SEARCH BAR */
+        .top-navbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--card-glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border-glass);
+            border-radius: 20px;
+            padding: 12px 24px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .brand-section {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .brand-logo {
+            background: linear-gradient(135deg, #16a34a, #059669);
+            color: #ffffff;
+            font-weight: 800;
+            font-size: 18px;
+            padding: 8px 14px;
+            border-radius: 12px;
+            letter-spacing: 1px;
+            box-shadow: 0 4px 15px var(--accent-green-glow);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .brand-text h1 {
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            background: linear-gradient(to right, #ffffff, #cbd5e1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .brand-text span {
+            font-size: 12px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .search-pill-container {
+            position: relative;
+            width: 340px;
+        }
+
+        .search-pill-input {
+            width: 100%;
+            padding: 10px 16px 10px 42px;
+            background: rgba(15, 23, 42, 0.7);
+            border: 1px solid var(--border-glass-light);
+            border-radius: 30px;
+            color: #ffffff;
+            font-size: 13.5px;
+            font-family: inherit;
+            outline: none;
+            transition: all 0.25s ease;
+        }
+
+        .search-pill-input:focus {
+            border-color: var(--accent-green);
+            box-shadow: 0 0 15px var(--accent-green-glow);
+            background: rgba(15, 23, 42, 0.95);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .top-nav-pills {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .nav-pill {
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-decoration: none;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .nav-pill:hover, .nav-pill.active {
+            background: rgba(255, 255, 255, 0.1);
+            color: #ffffff;
+        }
+
+        .action-buttons-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn-action-primary {
+            background: linear-gradient(135deg, #16a34a, #15803d);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 9px 18px;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 4px 15px var(--accent-green-glow);
+            transition: all 0.2s ease;
+        }
+
+        .btn-action-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(34, 197, 94, 0.5);
+        }
+
+        .btn-action-secondary {
+            background: rgba(37, 99, 235, 0.2);
+            color: #60a5fa;
+            border: 1px solid rgba(59, 130, 246, 0.4);
+            padding: 9px 16px;
+            border-radius: 30px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-action-secondary:hover {
+            background: rgba(37, 99, 235, 0.35);
+            color: #ffffff;
+        }
+
+        /* LAYOUT PRINCIPAL SUPERIOR CON GRÁFICA ENCABEZANDO A LA IZQUIERDA */
+        .top-main-grid {
+            display: grid;
+            grid-template-columns: 1fr 340px;
+            gap: 20px;
+        }
+
+        /* CARD PRINCIPAL CON LA GRÁFICA MACRO ENCABEZANDO */
+        .macro-chart-hero-card {
+            background: var(--card-glass);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--border-glass);
+            border-radius: 24px;
+            padding: 24px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.4);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .macro-chart-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .macro-chart-title {
+            font-size: 18px;
+            font-weight: 800;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .chart-container-hero {
+            position: relative;
+            width: 100%;
+            height: 380px;
+        }
+
+        /* STATS Y ACCIONES LADO DERECHO SUPERIOR */
+        .top-right-sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .stats-sidebar-glass {
+            background: var(--card-glass);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--border-glass);
+            border-radius: 24px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .stat-box {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid var(--border-glass-light);
+            border-radius: 16px;
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .stat-info h4 {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: var(--text-secondary);
+        }
+
+        .stat-info .stat-value {
+            font-size: 22px;
+            font-weight: 800;
+            color: #ffffff;
+            margin-top: 2px;
+        }
+
+        .stat-icon-badge {
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        /* TIMELINE SECCIÓN DERECHA ("Jadwal" estilo mockup) */
+        .timeline-day-card {
+            background: var(--card-glass);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border-glass);
+            border-radius: 16px;
+            padding: 12px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .timeline-day-card:hover {
+            background: var(--card-glass-hover);
+            border-color: var(--border-glass-light);
+        }
+
+        .day-date-number {
+            font-size: 22px;
+            font-weight: 800;
+            color: #ffffff;
+            width: 32px;
+        }
+
+        .day-info {
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            margin-left: 10px;
+        }
+
+        .day-name { font-size: 12.5px; font-weight: 700; color: #ffffff; }
+        .day-subtext { font-size: 11px; color: var(--text-secondary); }
+
+        .badge-count {
+            background: rgba(239, 68, 68, 0.2);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.4);
+            padding: 3px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 800;
+        }
+
+        .badge-count.ok {
+            background: rgba(34, 197, 94, 0.2);
+            color: #4ade80;
+            border-color: rgba(34, 197, 94, 0.4);
+        }
+
+        /* HEATMAP GITHUB MATRIZ EN EL MEDIO */
+        .github-heatmap-container {
+            background: rgba(13, 17, 23, 0.85);
+            border: 1px solid rgba(48, 54, 61, 0.8);
+            border-radius: 20px;
+            padding: 20px 24px;
+            margin-bottom: 8px;
+        }
+
+        .heatmap-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+
+        .heatmap-title {
+            margin: 0; font-size: 14px; font-weight: 700; color: #f0f6fc;
+        }
+
+        .heatmap-wrapper { overflow-x: auto; padding-bottom: 8px; }
+        .heatmap-container { display: inline-flex; flex-direction: column; gap: 4px; user-select: none; }
+        .heatmap-months { display: flex; margin-left: 36px; font-size: 11px; color: #8b949e; margin-bottom: 4px; }
+        .heatmap-month-label { width: 58px; text-align: left; }
+
+        .heatmap-grid-body { display: flex; gap: 6px; }
+        .heatmap-days-labels { display: flex; flex-direction: column; justify-content: space-between; font-size: 10px; color: #8b949e; width: 30px; }
+        .heatmap-weeks { display: flex; gap: 3px; }
+        .heatmap-week-col { display: flex; flex-direction: column; gap: 3px; }
+
+        .heatmap-cell {
+            width: 11px; height: 11px; border-radius: 2.5px; background-color: #161b22; cursor: pointer; position: relative; transition: transform 0.15s;
+        }
+        .heatmap-cell:hover { transform: scale(1.4); z-index: 10; outline: 1.5px solid #ffffff; }
+        .heatmap-cell.is-today { border: 2px solid #22c55e !important; box-shadow: 0 0 10px rgba(34, 197, 94, 0.9); transform: scale(1.2); }
+
+        .level-0 { background-color: #161b22; }
+        .level-1 { background-color: #0e4429; }
+        .level-2 { background-color: #006d32; }
+        .level-3 { background-color: #26a641; }
+        .level-4 { background-color: #39d353; }
+
+        .tooltip-box {
+            position: absolute; bottom: 125%; left: 50%; transform: translateX(-50%);
+            background: #1f2937; color: #ffffff; padding: 6px 10px; border-radius: 6px; font-size: 11px;
+            white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,0.5); pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.2s; border: 1px solid #374151; z-index: 100;
+        }
+        .heatmap-cell:hover .tooltip-box { opacity: 1; visibility: visible; }
+
+        /* GRID TARJETAS DE LOTES */
+        .section-header-title {
+            font-size: 17px;
+            font-weight: 700;
+            color: #ffffff;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .lotes-cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 16px;
+        }
+
+        .lote-glass-card {
+            background: var(--card-glass);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--border-glass);
+            border-radius: 20px;
+            padding: 18px;
+            transition: all 0.3s ease;
+            position: relative;
+            cursor: pointer;
+            overflow: hidden;
+        }
+
+        .lote-glass-card:hover {
+            background: var(--card-glass-hover);
+            border-color: var(--border-glass-light);
+            transform: translateY(-4px);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+        }
+
+        .lote-card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 12px;
+        }
+
+        .lote-badge-id {
+            background: rgba(59, 130, 246, 0.2);
+            color: #60a5fa;
+            border: 1px solid rgba(59, 130, 246, 0.3);
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        .lote-title { font-size: 16px; font-weight: 700; color: #ffffff; margin-bottom: 4px; }
+        .lote-subtitle { font-size: 12px; color: var(--text-secondary); }
+
+        .lote-metrics-mini {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin: 14px 0;
+            background: rgba(15, 23, 42, 0.5);
+            padding: 10px;
+            border-radius: 12px;
+        }
+
+        .lote-m-item { display: flex; flex-direction: column; }
+        .lote-m-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; }
+        .lote-m-val { font-size: 14px; font-weight: 700; color: #ffffff; }
+
+        .lote-card-footer {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border-glass);
+        }
+
+        .badge-status { padding: 4px 10px; border-radius: 20px; font-size: 11.5px; font-weight: 700; }
+        .badge-green { background: rgba(34, 197, 94, 0.2); color: #4ade80; border: 1px solid rgba(34, 197, 94, 0.4); }
+        .badge-yellow { background: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.4); }
+        .badge-red { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.4); }
+
+        .btn-circle-play {
+            width: 32px; height: 32px; border-radius: 50%; background: rgba(255, 255, 255, 0.1);
+            color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 12px; transition: all 0.2s ease;
+        }
+
+        .lote-glass-card:hover .btn-circle-play {
+            background: var(--accent-green); color: #0f172a; transform: scale(1.1);
+        }
+
+        /* MODALES */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(9, 13, 22, 0.85); backdrop-filter: blur(8px);
+            display: flex; justify-content: center; align-items: center; z-index: 1000; opacity: 0; visibility: hidden; transition: all 0.25s ease;
+        }
+        .modal-overlay.active { opacity: 1; visibility: visible; }
+
+        .modal-card {
+            background: #161e2e; border: 1px solid var(--border-glass-light); border-radius: 24px;
+            width: 100%; max-width: 580px; padding: 28px; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+        }
+
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; padding-bottom: 12px; border-bottom: 1px solid var(--border-glass); }
+        .modal-header h3 { font-size: 18px; color: #ffffff; }
+        .btn-close-modal { background: none; border: none; color: var(--text-secondary); font-size: 22px; cursor: pointer; }
+        .form-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .form-group { margin-bottom: 14px; }
+        .form-group label { display: block; font-size: 11.5px; font-weight: 700; color: var(--text-secondary); margin-bottom: 6px; text-transform: uppercase; }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%; padding: 10px 14px; background: rgba(15, 23, 42, 0.8);
+            border: 1px solid var(--border-glass-light); border-radius: 10px; color: #ffffff; font-family: inherit; font-size: 13.5px;
+        }
+
+        .checkbox-group { display: flex; flex-direction: column; gap: 10px; background: rgba(15, 23, 42, 0.6); padding: 14px; border-radius: 12px; border: 1px solid var(--border-glass); margin-bottom: 14px; }
+        .checkbox-item { display: flex; align-items: center; gap: 10px; font-size: 13px; color: #ffffff; cursor: pointer; }
+        .checkbox-item input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent-green); }
+
+        .btn-submit-modal {
+            background: linear-gradient(135deg, #16a34a, #15803d); color: white; border: none;
+            padding: 14px; border-radius: 12px; font-weight: 800; font-size: 14.5px; cursor: pointer; width: 100%; margin-top: 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-container">
+        
+        <!-- TOP NAVBAR CON BUSCADOR Y BOTONES -->
+        <header class="top-navbar">
+            <div class="brand-section">
+                <div class="brand-logo">ByR</div>
+                <div class="brand-text">
+                    <h1>Barro y Ruido</h1>
+                    <span>Cerdo Llanos | Monitoreo Predictivo</span>
+                </div>
+            </div>
+
+            <!-- BARRA DE BÚSQUEDA INTEGRADA -->
+            <div class="search-pill-container">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="searchInput" class="search-pill-input" placeholder="Buscar lote, galpón o estado..." onkeyup="filtrarLotesTabla()">
+            </div>
+
+            <!-- NAVEGACIÓN -->
+            <div class="top-nav-pills">
+                <a href="/?filtro=All" class="nav-pill {% if filtro_actual == 'All' %}active{% endif %}">Inicio</a>
+                <a href="/?filtro=Salud" class="nav-pill {% if filtro_actual == 'Salud' %}active{% endif %}">Alertas</a>
+                <a href="/?filtro=Alimento" class="nav-pill {% if filtro_actual == 'Alimento' %}active{% endif %}">Alimentación</a>
+            </div>
+
+            <!-- ACCIONES -->
+            <div class="action-buttons-group">
+                <button class="btn-action-secondary" onclick="abrirChecklistModal('{{ heatmap.hoy_str }}')">
+                    📋 Checklist Hoy
+                </button>
+                <button class="btn-action-primary" onclick="toggleModal('modalCrearLote', true)">
+                    ➕ Nuevo Lote
+                </button>
+            </div>
+        </header>
+
+        <!-- ESTRUCTURA PRINCIPAL ENCABEZADA POR LA GRÁFICA MACRO A LA IZQUIERDA -->
+        <div class="top-main-grid">
+            
+            <!-- SECCIÓN IZQUIERDA GRANDE: GRÁFICA MACRO ENCABEZANDO TODO EL DASHBOARD -->
+            <div class="macro-chart-hero-card">
+                <div class="macro-chart-header">
+                    <div class="macro-chart-title">
+                        <span>📊 Evolución Macro e Inspección de Riesgo (0-100 Días)</span>
+                    </div>
+                    <span style="font-size: 12px; color: var(--text-secondary);">💡 Pasa el cursor sobre la gráfica para inspeccionar puntos</span>
+                </div>
+
+                <!-- CANVAS DE GRÁFICA MACRO INTERACTIVA DE ALTO IMPACTO -->
+                <div class="chart-container-hero">
+                    <canvas id="chartMacroCanvas"></canvas>
+                </div>
+            </div>
+
+            <!-- LADO DERECHO SUPERIOR: STATS Y CRONOGRAMA DE ACTIVIDADES ("Jadwal") -->
+            <div class="top-right-sidebar">
+                <!-- STATS CARDS -->
+                <div class="stats-sidebar-glass">
+                    <div class="stat-box">
+                        <div class="stat-info">
+                            <h4>Total Animales</h4>
+                            <div class="stat-value">{{ lotes | sum(attribute='cantidad_animales') }} cab.</div>
+                        </div>
+                        <div class="stat-icon-badge" style="background: rgba(59, 130, 246, 0.2); color: #60a5fa;">🐷</div>
+                    </div>
+
+                    <div class="stat-box">
+                        <div class="stat-info">
+                            <h4>Día Promedio Granja</h4>
+                            <div class="stat-value">Día {{ chart_data.dia_corte }} / 100</div>
+                        </div>
+                        <div class="stat-icon-badge" style="background: rgba(34, 197, 94, 0.2); color: #4ade80;">📅</div>
+                    </div>
+
+                    <div class="stat-box">
+                        <div class="stat-info">
+                            <h4>Alertas Críticas</h4>
+                            <div class="stat-value" style="color: #fca5a5;">{{ total_rojos }} Lote(s)</div>
+                        </div>
+                        <div class="stat-icon-badge" style="background: rgba(239, 68, 68, 0.2); color: #fca5a5;">🔴</div>
+                    </div>
+
+                    <div class="stat-box">
+                        <div class="stat-info">
+                            <h4>Observación Preventiva</h4>
+                            <div class="stat-value" style="color: #fde68a;">{{ total_amarillos }} Lote(s)</div>
+                        </div>
+                        <div class="stat-icon-badge" style="background: rgba(245, 158, 11, 0.2); color: #fde68a;">🟡</div>
+                    </div>
+                </div>
+
+                <!-- TIMELINE DE ACTIVIDADES ("Jadwal" ESTILO MOCKUP) -->
+                <div class="timeline-day-card" onclick="abrirChecklistModal('{{ heatmap.hoy_str }}')">
+                    <div class="day-date-number">14</div>
+                    <div class="day-info">
+                        <span class="day-name">Lunes - Verificación</span>
+                        <span class="day-subtext">Agua y Alimento Ración 1</span>
+                    </div>
+                    <span class="badge-count ok">OK</span>
+                </div>
+
+                <div class="timeline-day-card" onclick="abrirChecklistModal('{{ heatmap.hoy_str }}')">
+                    <div class="day-date-number">15</div>
+                    <div class="day-info">
+                        <span class="day-name">Martes - Control Temp.</span>
+                        <span class="day-subtext">Revisión ventilación nocturna</span>
+                    </div>
+                    <span class="badge-count">22</span>
+                </div>
+
+                <div class="timeline-day-card" onclick="abrirChecklistModal('{{ heatmap.hoy_str }}')">
+                    <div class="day-date-number">16</div>
+                    <div class="day-info">
+                        <span class="day-name">Miércoles - Sanidad</span>
+                        <span class="day-subtext">Pesaje de muestra galpones</span>
+                    </div>
+                    <span class="badge-count">14</span>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- HEATMAP GITHUB CONTINUO MATRIZ 52 SEMANAS -->
+        <div class="github-heatmap-container">
+            <div class="heatmap-header">
+                <h4 class="heatmap-title">📅 Historial Continuo de Verificaciones y Alimentación (Correlativo a Fecha Actual)</h4>
+                <span style="font-size: 12px; color: #4ade80;">🟢 Hoy: <strong>{{ heatmap.hoy_str }}</strong></span>
+            </div>
+
+            <div class="heatmap-wrapper">
+                <div class="heatmap-container">
+                    <div class="heatmap-months">
+                        {% for mes in heatmap.meses %}
+                        <div class="heatmap-month-label">{{ mes }}</div>
+                        {% endfor %}
+                    </div>
+
+                    <div class="heatmap-grid-body">
+                        <div class="heatmap-days-labels">
+                            <span>Mon</span><span>Wed</span><span>Fri</span>
+                        </div>
+                        <div class="heatmap-weeks">
+                            {% for semana in heatmap.grid %}
+                            <div class="heatmap-week-col">
+                                {% for celda in semana %}
+                                <div class="heatmap-cell level-{{ celda.level }} {% if celda.is_today %}is-today{% endif %}" onclick="abrirChecklistModal('{{ celda.fecha }}')">
+                                    <div class="tooltip-box">{{ celda.tooltip }}</div>
+                                </div>
+                                {% endfor %}
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- TARJETAS DE LOTES ("Siswa Kelas" ESTILO CARROUSEL / GRID DE TARJETAS MOSTRADAS EN MOCKUP) -->
+        <div>
+            <div class="section-header-title">
+                <span>🐷 Lotes Activos en Seguimiento</span>
+                <span style="font-size: 12px; color: var(--text-secondary); font-weight: 500;">Haz clic en una tarjeta para ver su curva micro</span>
+            </div>
+
+            <div class="lotes-cards-grid" id="lotesCardsContainer">
+                {% for lote in lotes %}
+                <div class="lote-glass-card" onclick="window.location.href='/detalle/{{ lote.id_lote }}'">
+                    <div class="lote-card-top">
+                        <div>
+                            <div class="lote-title">{{ lote.nombre_lote }}</div>
+                            <div class="lote-subtitle">{{ lote.cantidad_animales }} cabezas | Día {{ lote.dia_actual }}</div>
+                        </div>
+                        <span class="lote-badge-id">{{ lote.id_lote }}</span>
+                    </div>
+
+                    <div class="lote-metrics-mini">
+                        <div class="lote-m-item">
+                            <span class="lote-m-lbl">Peso Real</span>
+                            <span class="lote-m-val">{{ lote.peso_promedio }} kg</span>
+                        </div>
+                        <div class="lote-m-item">
+                            <span class="lote-m-lbl">Esperado</span>
+                            <span class="lote-m-val" style="color: #93c5fd;">{{ lote.peso_esperado }} kg</span>
+                        </div>
+                    </div>
+
+                    <div class="lote-card-footer">
+                        {% if lote.alerta_riesgo == 2 %}
+                        <span class="badge-status badge-red">🔴 Crítico</span>
+                        {% elif lote.alerta_riesgo == 1 %}
+                        <span class="badge-status badge-yellow">🟡 Preventivo</span>
+                        {% else %}
+                        <span class="badge-status badge-green">🟢 Normal</span>
+                        {% endif %}
+
+                        <div class="btn-circle-play">▶</div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+    </div>
+
+    <!-- MODAL REGISTRO DE CHECKLIST DIARIO -->
+    <div class="modal-overlay" id="modalChecklist">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>📋 Registrar Checklist de Verificación Diario</h3>
+                <button class="btn-close-modal" onclick="toggleModal('modalChecklist', false)">✖</button>
+            </div>
+            <form action="/registrar_checklist" method="POST">
+                <input type="hidden" name="id_lote" value="GLOBAL">
+                
+                <div class="form-group">
+                    <label>Fecha de Verificación</label>
+                    <input type="date" id="checklistFechaInput" name="fecha" value="{{ heatmap.hoy_str }}" required>
+                </div>
+
+                <label style="margin-bottom: 8px;">Puntos de Control de la Granja (ByR)</label>
+                <div class="checkbox-group">
+                    <label class="checkbox-item">
+                        <input type="checkbox" name="agua" checked>
+                        <span>💧 Suministro de Agua y Bebederos OK</span>
+                    </label>
+                    <label class="checkbox-item">
+                        <input type="checkbox" name="alimento" checked>
+                        <span>🌽 Ración de Alimento y Tolvas Verificadas</span>
+                    </label>
+                    <label class="checkbox-item">
+                        <input type="checkbox" name="ventilacion" checked>
+                        <span>🌡️ Control de Ventilación y Temperatura Nocturna OK</span>
+                    </label>
+                    <label class="checkbox-item">
+                        <input type="checkbox" name="sanidad" checked>
+                        <span>🩺 Inspección Sanitaria y Estado de Salud OK</span>
+                    </label>
+                </div>
+
+                <div class="form-group">
+                    <label>Ración Promedio Entregada (kg/cerdo)</label>
+                    <input type="number" step="0.1" name="alimento_kg" value="2.8" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Observación o Registro al Momento</label>
+                    <textarea name="observacion" placeholder="Ej: Control de rutina completado a las 14:30. Sin novedades.">Verificación de rutina completada sin incidencias.</textarea>
+                </div>
+
+                <button type="submit" class="btn-submit-modal">💾 Guardar Checklist y Actualizar Celda</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL PARA CREAR NUEVO LOTE -->
+    <div class="modal-overlay" id="modalCrearLote">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3>➕ Registrar Nuevo Lote (Barro y Ruido)</h3>
+                <button class="btn-close-modal" onclick="toggleModal('modalCrearLote', false)">✖</button>
+            </div>
+            <form action="/crear_lote" method="POST">
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label>ID del Lote</label>
+                        <input type="text" name="id_lote" placeholder="Ej: Lote-D4" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Nombre del Lote / Galpón</label>
+                        <input type="text" name="nombre_lote" placeholder="Ej: Engorde Galpón 4" required>
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label>Cantidad de Animales</label>
+                        <input type="number" name="cantidad_animales" value="50" min="1" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Día Inicial del Ciclo (0-100)</label>
+                        <input type="number" name="dia_actual" value="1" min="0" max="100" required>
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label>Peso Promedio Actual (kg)</label>
+                        <input type="number" step="0.1" name="peso_promedio" value="2.5" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Peso Esperado (kg)</label>
+                        <input type="number" step="0.1" name="peso_esperado" value="2.5" required>
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label>Estado Sanitario</label>
+                        <input type="text" name="estado_sanitario" value="Óptimo" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Nivel de Riesgo (Semáforo)</label>
+                        <select name="alerta_riesgo">
+                            <option value="0">🟢 Verde (Normal / Estable)</option>
+                            <option value="1">🟡 Amarillo (Observación Preventiva)</option>
+                            <option value="2">🔴 Rojo (Incidencia Crítica)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Primer Registro Horario / Observación</label>
+                    <input type="text" name="registro_horario" placeholder="Ej: Suministro inicial de alimento y agua OK">
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label style="color: #fca5a5;">Problemas Iniciales</label>
+                        <textarea name="problemas">Ninguno</textarea>
+                    </div>
+                    <div class="form-group">
+                        <label style="color: #86efac;">Pros / Oportunidades</label>
+                        <textarea name="pros">Ingreso estandarizado a granja</textarea>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-submit-modal">Crear Lote e Iniciar Monitoreo</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- SCRIPTS DE INTERACTIVIDAD -->
+    <script>
+        function toggleModal(modalId, show) {
+            const modal = document.getElementById(modalId);
+            if (show) modal.classList.add('active');
+            else modal.classList.remove('active');
+        }
+
+        function abrirChecklistModal(fechaStr) {
+            if (fechaStr) document.getElementById('checklistFechaInput').value = fechaStr;
+            toggleModal('modalChecklist', true);
+        }
+
+        function filtrarLotesTabla() {
+            const input = document.getElementById('searchInput').value.toLowerCase();
+            const cards = document.querySelectorAll('.lote-glass-card');
+            cards.forEach(card => {
+                const text = card.innerText.toLowerCase();
+                if (text.includes(input)) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            const chartData = {{ chart_data | tojson }};
+            const ctx = document.getElementById('chartMacroCanvas').getContext('2d');
+
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: chartData.labels,
+                    datasets: [
+                        {
+                            label: 'Histórico Real Global',
+                            data: chartData.real_hist,
+                            borderColor: '#22c55e',
+                            backgroundColor: 'rgba(34, 197, 94, 0.15)',
+                            borderWidth: 3,
+                            pointRadius: 4,
+                            pointHoverRadius: 7,
+                            tension: 0.25,
+                            fill: true,
+                            spanGaps: true
+                        },
+                        {
+                            label: 'Proyección Futura (Actual)',
+                            data: chartData.proj_actual,
+                            borderColor: '#f97316',
+                            borderDash: [6, 4],
+                            borderWidth: 2.5,
+                            pointStyle: 'rect',
+                            pointRadius: 4,
+                            pointHoverRadius: 7,
+                            tension: 0.2,
+                            spanGaps: true
+                        },
+                        {
+                            label: 'Proyección Optimizada',
+                            data: chartData.proj_optima,
+                            borderColor: '#3b82f6',
+                            borderDash: [3, 3],
+                            borderWidth: 2.5,
+                            pointStyle: 'triangle',
+                            pointRadius: 4,
+                            pointHoverRadius: 7,
+                            tension: 0.2,
+                            spanGaps: true
+                        },
+                        {
+                            label: 'Escenario de Pérdida / Riesgo',
+                            data: chartData.proj_riesgo,
+                            borderColor: '#ef4444',
+                            borderDash: [4, 4],
+                            borderWidth: 2.5,
+                            pointStyle: 'crossRot',
+                            pointRadius: 4,
+                            pointHoverRadius: 7,
+                            tension: 0.2,
+                            spanGaps: true
+                        },
+                        {
+                            label: 'Curva Ideal Teórica',
+                            data: chartData.teorica,
+                            borderColor: '#94a3b8',
+                            borderDash: [2, 4],
+                            borderWidth: 1.5,
+                            pointRadius: 0,
+                            pointHoverRadius: 4,
+                            tension: 0.3
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'index',
+                        intersect: false
+                    },
+                    plugins: {
+                        legend: {
+                            labels: {
+                                color: '#cbd5e1',
+                                font: { family: 'Plus Jakarta Sans', size: 12, weight: '600' }
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: 'rgba(22, 30, 46, 0.95)',
+                            titleColor: '#ffffff',
+                            bodyColor: '#cbd5e1',
+                            borderColor: 'rgba(255,255,255,0.15)',
+                            borderWidth: 1,
+                            padding: 12,
+                            cornerRadius: 12,
+                            callbacks: {
+                                label: function (context) {
+                                    if (context.raw !== null && context.raw !== undefined) {
+                                        return `${context.dataset.label}: ${context.raw} kg`;
+                                    }
+                                    return null;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: { color: '#94a3b8', font: { family: 'Plus Jakarta Sans', size: 11 } },
+                            title: { display: true, text: 'Días del Ciclo (0-100)', color: '#64748b' }
+                        },
+                        y: {
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: { color: '#94a3b8', font: { family: 'Plus Jakarta Sans', size: 11 } },
+                            title: { display: true, text: 'Peso Promedio (kg)', color: '#64748b' }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>
